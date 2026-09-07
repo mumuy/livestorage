@@ -10,6 +10,9 @@ window.addEventListener('storage',function(event){
 export default {
     setItem:function(...param){
         localStorage.setItem(...param);
+        taskList.forEach(function(task){
+            task(...param);
+        });
     },
     getItem:function(...param){
         return localStorage.getItem(...param);

@@ -1,5 +1,6 @@
 // sessionStorage
 let taskList = [];
+
 window.addEventListener('storage',function(event){
     taskList.forEach(function(task){
         if(event.newValue){
@@ -10,6 +11,9 @@ window.addEventListener('storage',function(event){
 export default {
     setItem:function(...param){
         sessionStorage.setItem(...param);
+        taskList.forEach(function(task){
+            task(...param);
+        });
     },
     getItem:function(...param){
         return sessionStorage.getItem(...param);

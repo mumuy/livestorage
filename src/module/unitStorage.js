@@ -50,7 +50,7 @@ const keyCatch = {};
             let _ = this;
             return storage.getItems().filter(([key])=>key.includes(prefix)).map(([key])=>{
                 let k = key.replace(prefix,'');
-                return [k,_.getItem(k)];
+                return [k,_.getItem(k),name];
             });
         },
         onChanged(task){

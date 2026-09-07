@@ -1,7 +1,6 @@
 import _config from './runtime/config.js';
 import _peroid from './runtime/period.js';
 import structuredClone from './runtime/structuredClone.js';
-import {isTypeOf,isArray} from './utils/type.js';
 import {mountElement} from './utils/mount.js';
 import Record from './class/record.js';
 import unitStorage from './unitStorage.js';
@@ -12,9 +11,9 @@ export default class baseStorage{
     [Symbol.toStringTag] = 'baseStorage';
     constructor(){
         let _ = this;
-        _.#records = unitStorage.getItems().map(([key,data])=>{
+        _.#records = unitStorage.getItems().map(([key,data,storageName])=>{
             return new Record(key,data,{
-                storage:name
+                storage:storageName
             });
         });
         // 获取存储数量
@@ -28,9 +27,9 @@ export default class baseStorage{
         });
         // 其他页面变化时，实时更新
         unitStorage.onChanged(function(key,data){
-            let record = _.#records.find(record=>record.key==key&&record.config.storage==name);
+            let record = _.#records.find(record=>record.key==key);
             if(record){
-                if(typeof data != undefined){
+                if(typeof data != 'undefined'){
                     record.emit('change',data);
                 }else{
                     _.removeItem(record.key);

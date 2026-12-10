@@ -1,11 +1,12 @@
 /*
  * DOM和数据绑定
 */
+import {isArray} from './type.js';
+
 const operatorMap = {};       // 缓存操作对象
 const stateMap = {};          // 缓存状态数据
 const elementsMap = {};       // 缓存绑定节点
 const taskListMap = {};       // 任务列表映射
-import {isArray} from './type.js';
 
 export function mountElement(selector,key){
     const $nodelist = selector?document.querySelectorAll(selector):[];
@@ -15,19 +16,10 @@ export function mountElement(selector,key){
     if(operatorMap[key]){
         return operatorMap[key];
     }
-    operatorMap[key] = {};
-    if(!stateMap[key]){
-        stateMap[key] = {};
-    }
-    if(!elementsMap[key]){
-        elementsMap[key] = [];
-    }
-    if(!taskListMap[key]){
-        taskListMap[key] = [];
-    }
-    const operator = operatorMap[key];
-    const state = stateMap[key];
-    const elements = elementsMap[key];
+    const operator = operatorMap[key] = {};
+    const state = stateMap[key] = {};
+    const elements = elementsMap[key] = [];
+    const taskList = taskListMap[key] = [];
     // 收集节点
     let isForm = false; // 是否是表单
     $nodelist.forEach(function(element){
@@ -48,13 +40,12 @@ export function mountElement(selector,key){
     elements.forEach(function(element){
         const name = element.getAttribute('name')||'default';
         if(!state[name]){
-            state[name] = {
+            const field = state[name] = {
                 method:'',
                 type:'',
                 value:null,
                 elements:[]
             };
-            const field = state[name];
             if(element.tagName=='INPUT'){
                 if(element.type=='checkbox'){
                     field.method = 'checked';
@@ -124,33 +115,34 @@ export function mountElement(selector,key){
     operator.onChanged = function(task){
         taskList.push(task);
     };
-    // 事件绑定
-    const taskList = taskListMap[key];
+    // 事件绑定：input 覆盖文本实时变化，change 覆盖 checkbox/radio/select
     let hander = null;
     const onChanged = function(){
         hander&&cancelAnimationFrame(hander);  // 避免重复执行
         hander = requestAnimationFrame(function(){
+            hander = null;
             let value = operator.getValue();
             taskList.forEach(function(task){
                 task(value);
             });
         });
     };
+    // 解除本键绑定,允许后续重新 mount
+    operator.unmount = function(){
+        hander&&cancelAnimationFrame(hander);
+        elements.forEach(function(element){
+            element.removeEventListener('input',onChanged);
+            element.removeEventListener('change',onChanged);
+        });
+        taskList.length = 0;
+        delete operatorMap[key];
+        delete stateMap[key];
+        delete elementsMap[key];
+        delete taskListMap[key];
+    };
     elements.forEach(function(element){
+        element.addEventListener('input',onChanged);
         element.addEventListener('change',onChanged);
-        let lastValue = element.value;
-        let lastChecked = element.checked;
-        const doTask = function(){
-            if(lastValue!=element.value){
-                lastValue = element.value;
-                onChanged();
-            }else if(lastChecked!=element.checked){
-                lastChecked = element.checked;
-                onChanged();
-            }
-            requestAnimationFrame(doTask);
-        };
-        requestAnimationFrame(doTask);
     });
     return operator;
 };

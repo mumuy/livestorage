@@ -38,10 +38,21 @@ liveStorage.setItem('match',/\d{6}/);
 liveStorage.setItem('list',[2,4,6,8,10]);
 ```
 
-## 获取数据 getItem(key)
+## 获取数据 getItem(key,defaultValue)
 
 ```js
 let name = liveStorage.getItem('name');
+// 数据不存在时返回缺省值
+let theme = liveStorage.getItem('theme','light');
+```
+
+## 取消监听 unwatchItem(key,callback)
+
+```js
+// 取消指定回调的监听
+liveStorage.unwatchItem('username',onChanged);
+// 不传callback时，移除该键的全部监听并解除表单绑定
+liveStorage.unwatchItem('username');
 ```
 
 ## 移除数据 remove(key)

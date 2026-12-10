@@ -12,52 +12,56 @@ import { stringify,parse } from './utils/format.js';
 import { encode,decode } from './utils/encrypt.js';
 
 const prefix = '@_';  // 特殊标识，防止格式不兼容
+const jsonTag = '{"V":';  // 未加密数据的格式特征
 
 // 映射所有存储器
 const storageMap = {};
-const keyCatch = {};
 [
     ['cookie',_cookie],
     ['localStorage',_localStorage],
     ['sessionStorage',_sessionStorage]
 ].forEach(([name,storage])=>{
+    const cache = {};   // 每种存储器独立缓存，避免同名键互相干扰
     storageMap[name] = {
         setItem(key,data,config){
             let dataStr = stringify(data);
             if(config.encode){
                 dataStr = encode(dataStr);
             }
-            if(!keyCatch[key]||keyCatch[key]!=dataStr){
-                keyCatch[key] = dataStr;
-                storage.setItem(prefix+key,dataStr,config);
+            if(cache[key]==dataStr){  // 值未变化，跳过写入
+                return;
             }
+            cache[key] = dataStr;
+            storage.setItem(prefix+key,dataStr,config);
         },
         getItem(key){
             let dataStr = storage.getItem(prefix+key);
-            keyCatch[key] = dataStr;
-            if(dataStr){
-                if(dataStr.indexOf('{"V":')==-1){
-                    dataStr = decode(dataStr);
-                }
-                return parse(dataStr);
+            cache[key] = dataStr||null;
+            if(!dataStr){
+                return undefined;
             }
-            return null;
+            if(dataStr.indexOf(jsonTag)==-1){
+                dataStr = decode(dataStr);
+            }
+            return parse(dataStr);
         },
         removeItem(key){
+            delete cache[key];    // 清理缓存，否则重写相同值会被跳过
             storage.removeItem(prefix+key);
         },
         getItems(){
             let _ = this;
-            return storage.getItems().filter(([key])=>key.includes(prefix)).map(([key])=>{
-                let k = key.replace(prefix,'');
-                return [k,_.getItem(k),name];
-            });
+            return storage.getItems()
+                .filter(([key])=>key.startsWith(prefix))
+                .map(([key])=>[key.slice(prefix.length),_.getItem(key.slice(prefix.length))])
+                .filter(([,data])=>data!==undefined)
+                .map(([k,data])=>[k,data,name]);
         },
         onChanged(task){
             let _ = this;
             storage.onChanged(function(key){
-                if(key.includes(prefix)){
-                    let k = key.replace(prefix,'');
+                if(key.startsWith(prefix)){
+                    let k = key.slice(prefix.length);
                     task(k,_.getItem(k));
                 }
             });
@@ -72,12 +76,12 @@ export default {
     },
     getItem:function(key){
         for(let storage of Object.values(storageMap)){
-            const item = storage.getItem();
-            if(item){
+            let item = storage.getItem(key);
+            if(item!==undefined){
                 return item;
             }
         }
-        return null;
+        return undefined;
     },
     removeItem(key){
         for(let storage of Object.values(storageMap)){
@@ -85,7 +89,7 @@ export default {
         }
     },
     getItems:function(){
-        return Object.values(storageMap).map(storage=>storage.getItems()).flat();
+        return Object.values(storageMap).flatMap(storage=>storage.getItems());
     },
     onChanged(task){
         for(let storage of Object.values(storageMap)){

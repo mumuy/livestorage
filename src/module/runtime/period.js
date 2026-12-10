@@ -1,6 +1,6 @@
 export default {
-    'day':8640000000,
-    'hour':360000000,
+    'day':86400000,
+    'hour':3600000,
     'minute':60000,
     'second':1000,
     'millisecond':1,

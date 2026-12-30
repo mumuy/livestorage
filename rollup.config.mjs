@@ -30,7 +30,7 @@ const commonPlugins = [
 ];
 
  export default [{
-    input: './src/livestorage.js',
+    input: './src/liveStorage.js',
     output:[{
         file: pkg.main,
         format: 'umd',
